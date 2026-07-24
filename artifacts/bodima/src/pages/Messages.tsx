@@ -8,7 +8,12 @@ import { Input } from '@/components/ui/input';
 export default function Messages() {
   const { user, isLoggedIn } = useAuth();
   const [, setLocation] = useLocation();
-  const [activeConvId, setActiveConvId] = useState<number | null>(null);
+  const initialConvId = (() => {
+    if (typeof window === 'undefined') return null;
+    const fromQuery = new URLSearchParams(window.location.search).get('conv');
+    return fromQuery ? parseInt(fromQuery, 10) : null;
+  })();
+  const [activeConvId, setActiveConvId] = useState<number | null>(initialConvId);
   const [msgInput, setMsgInput] = useState('');
 
   useEffect(() => {

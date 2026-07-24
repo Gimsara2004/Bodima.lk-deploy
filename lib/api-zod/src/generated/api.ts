@@ -378,6 +378,93 @@ export const DeleteListingResponse = zod.object({
 
 
 /**
+ * @summary Add an image to a listing
+ */
+export const AddListingImageParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AddListingImageBody = zod.object({
+  "url": zod.string(),
+  "caption": zod.string().nullish(),
+  "is_primary": zod.boolean().optional()
+})
+
+export const AddListingImageResponse = zod.object({
+  "id": zod.number(),
+  "url": zod.string(),
+  "caption": zod.string().nullish(),
+  "is_primary": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Delete a listing image
+ */
+export const DeleteListingImageParams = zod.object({
+  "id": zod.coerce.number(),
+  "imageId": zod.coerce.number()
+})
+
+export const DeleteListingImageResponse = zod.object({
+  "success": zod.boolean(),
+  "message": zod.string().optional()
+})
+
+
+/**
+ * Returns a presigned GCS URL for direct upload. The client sends JSON
+ * metadata here, then uploads the file directly to the returned URL.
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+}).optional()
+})
+
+
+/**
+ * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+ */
+export const GetPublicObjectParams = zod.object({
+  "filePath": zod.coerce.string()
+})
+
+export const GetPublicObjectResponse = zod.unknown()
+
+
+/**
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetStorageObjectResponse = zod.unknown()
+
+
+/**
  * @summary Get bookings for current user
  */
 export const GetBookingsResponseItem = zod.object({

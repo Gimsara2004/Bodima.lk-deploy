@@ -23,14 +23,19 @@ export default function Dashboard() {
     <div className="min-h-screen bg-[#f7f4ef] pb-12">
       <div className="bg-[#1a3c5e] pb-24 pt-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-[#e8a045] rounded-full flex items-center justify-center text-white text-2xl font-serif font-bold shadow-lg">
-              {user.first_name[0]}
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 bg-[#e8a045] rounded-full flex items-center justify-center text-white text-2xl font-serif font-bold shadow-lg">
+                {user.first_name[0]}
+              </div>
+              <div>
+                <h1 className="text-3xl font-serif font-bold text-white">Hello, {user.first_name}!</h1>
+                <p className="text-gray-300">Welcome to your dashboard</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-serif font-bold text-white">Hello, {user.first_name}!</h1>
-              <p className="text-gray-300">Welcome to your dashboard</p>
-            </div>
+            <Link href="/" className="btn-accent px-6 py-3 text-base shadow-lg shadow-orange-900/20">
+              Start Exploring
+            </Link>
           </div>
         </div>
       </div>
@@ -52,7 +57,7 @@ export default function Dashboard() {
                 <HomeIcon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-lg font-bold text-[#2c3e50]">No applications yet</h3>
                 <p className="text-gray-500 mb-6">You haven't requested to visit any properties.</p>
-                <Link href="/search" className="btn-primary inline-block">Start Exploring</Link>
+                <Link href="/" className="btn-primary inline-block">Start Exploring</Link>
               </div>
             ) : (
               <div className="space-y-4">

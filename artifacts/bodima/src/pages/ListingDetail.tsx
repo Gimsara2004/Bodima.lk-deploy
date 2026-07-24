@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useRoute } from 'wouter';
-import { useGetListing, useCreateBooking, useGetReviews } from '@workspace/api-client-react';
+import { useRoute, useLocation } from 'wouter';
+import { useGetListing, useCreateBooking, useGetReviews, useCreateConversation } from '@workspace/api-client-react';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { MapPin, Star, Share2, Heart, CheckCircle, Wifi, Coffee, Calendar, ShieldCheck, Home as HomeIcon } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { MapPin, Star, Share2, Heart, CheckCircle, Wifi, Coffee, Calendar, ShieldCheck, Home as HomeIcon, MessageCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -18,11 +19,57 @@ const bookingSchema = z.object({
 
 export default function ListingDetail() {
   const [, params] = useRoute('/listings/:id');
+  const [, setLocation] = useLocation();
   const listingId = parseInt(params?.id || '0');
   const { isLoggedIn, user } = useAuth();
   const { toast } = useToast();
   
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [isSaved, setIsSaved] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const saved = JSON.parse(localStorage.getItem('bodima_saved') || '[]');
+    return saved.includes(listingId);
+  });
+
+  const createConversation = useCreateConversation();
+
+  const handleMessageOwner = () => {
+    if (!isLoggedIn) {
+      toast({ title: "Login required", description: "Please log in to message the owner", variant: "destructive" });
+      setLocation('/login');
+      return;
+    }
+    createConversation.mutate({ data: { listing_id: listingId } }, {
+      onSuccess: (conv) => {
+        setLocation(`/messages?conv=${conv.id}`);
+      },
+      onError: () => {
+        toast({ title: "Could not start conversation", variant: "destructive" });
+      }
+    });
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Bodima Listing', url });
+        return;
+      }
+    } catch {
+      // fall through to clipboard
+    }
+    await navigator.clipboard.writeText(url);
+    toast({ title: "Link copied to clipboard" });
+  };
+
+  const handleToggleSave = () => {
+    const saved: number[] = JSON.parse(localStorage.getItem('bodima_saved') || '[]');
+    const next = saved.includes(listingId) ? saved.filter(id => id !== listingId) : [...saved, listingId];
+    localStorage.setItem('bodima_saved', JSON.stringify(next));
+    setIsSaved(next.includes(listingId));
+    toast({ title: next.includes(listingId) ? "Saved to favorites" : "Removed from favorites" });
+  };
 
   const { data: listing, isLoading, isError } = useGetListing(listingId, {
     query: { enabled: !!listingId }
@@ -97,17 +144,22 @@ export default function ListingDetail() {
             <h1 className="font-serif text-3xl md:text-4xl font-bold text-[#1a3c5e]">{listing.name}</h1>
           </div>
           <div className="flex gap-3">
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 font-medium text-sm transition-colors">
+            <button onClick={handleShare} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 font-medium text-sm transition-colors">
               <Share2 className="w-4 h-4" /> Share
             </button>
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 font-medium text-sm transition-colors">
-              <Heart className="w-4 h-4" /> Save
+            <button onClick={handleToggleSave} className={`flex items-center gap-2 px-4 py-2 rounded-lg border font-medium text-sm transition-colors ${isSaved ? 'border-red-200 bg-red-50 text-red-500' : 'border-gray-200 hover:bg-gray-50'}`}>
+              <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} /> {isSaved ? 'Saved' : 'Save'}
             </button>
           </div>
         </div>
 
         {/* Gallery */}
-        <div className="grid grid-cols-4 grid-rows-2 gap-2 h-[40vh] md:h-[500px] mb-10 rounded-2xl overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, scale: 1.06 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.25, 0.8, 0.25, 1] }}
+          className="grid grid-cols-4 grid-rows-2 gap-2 h-[40vh] md:h-[500px] mb-10 rounded-2xl overflow-hidden"
+        >
           <div className="col-span-4 md:col-span-2 row-span-2 relative">
             <img src={images[0]} alt="Main" className="w-full h-full object-cover cursor-pointer hover:opacity-95 transition-opacity" />
           </div>
@@ -125,13 +177,18 @@ export default function ListingDetail() {
               </span>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Main Content Split */}
         <div className="flex flex-col lg:flex-row gap-12">
           
           {/* Left Column (Details) */}
-          <div className="flex-1">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15 }}
+            className="flex-1"
+          >
             <div className="flex justify-between items-start pb-8 border-b border-gray-200 mb-8">
               <div>
                 <h2 className="text-2xl font-bold text-[#2c3e50] mb-2">Hosted by {listing.owner_name || 'Bodima Host'}</h2>
@@ -235,7 +292,7 @@ export default function ListingDetail() {
                 ))}
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right Column (Floating Booking Card) */}
           <div className="w-full lg:w-[340px]">
@@ -258,8 +315,12 @@ export default function ListingDetail() {
                 >
                   Request to Visit
                 </button>
-                <button className="w-full py-3 border-2 border-[#1a3c5e] text-[#1a3c5e] rounded-lg font-bold hover:bg-[#1a3c5e] hover:text-white transition-colors">
-                  Message Owner
+                <button
+                  onClick={handleMessageOwner}
+                  disabled={createConversation.isPending}
+                  className="w-full py-3 border-2 border-[#1a3c5e] text-[#1a3c5e] rounded-lg font-bold hover:bg-[#1a3c5e] hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <MessageCircle className="w-4 h-4" /> {createConversation.isPending ? 'Starting chat...' : 'Message Owner'}
                 </button>
               </div>
               
@@ -340,5 +401,5 @@ export default function ListingDetail() {
 }
 // Need a dummy LayoutGrid import to satisfy the compiler
 function LayoutGrid(props: any) {
-  return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinelinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>;
+  return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>;
 }

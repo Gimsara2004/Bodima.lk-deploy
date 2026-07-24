@@ -1,9 +1,11 @@
-import { useGetOwnerSummary, useGetOwnerListings, useGetOwnerBookings, useUpdateBookingStatus, BookingStatusUpdateStatus, useCreateListing, useUpdateListing, useDeleteListing } from '@workspace/api-client-react';
+import { useGetOwnerSummary, useGetOwnerListings, useGetOwnerBookings, useUpdateBookingStatus, BookingStatusUpdateStatus, useDeleteListing } from '@workspace/api-client-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLocation } from 'wouter';
 import { useEffect, useState } from 'react';
-import { Plus, Home as HomeIcon, CheckCircle, Clock, XCircle, MapPin, MoreVertical, Edit2, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Plus, Home as HomeIcon, CheckCircle, Clock, XCircle, MapPin, Edit2, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import AddEditListingModal from '@/components/AddEditListingModal';
 
 export default function OwnerDashboard() {
   const { user, isLoggedIn } = useAuth();
@@ -11,6 +13,8 @@ export default function OwnerDashboard() {
   const { toast } = useToast();
   
   const [activeTab, setActiveTab] = useState<'listings'|'bookings'>('listings');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingListingId, setEditingListingId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isLoggedIn || user?.role !== 'owner') {
@@ -45,6 +49,16 @@ export default function OwnerDashboard() {
     }
   };
 
+  const openAddModal = () => {
+    setEditingListingId(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (id: number) => {
+    setEditingListingId(id);
+    setIsModalOpen(true);
+  };
+
   if (!user || user.role !== 'owner') return null;
 
   return (
@@ -53,12 +67,19 @@ export default function OwnerDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             <h1 className="text-3xl font-serif font-bold text-white">Owner Dashboard</h1>
-            <button className="btn-accent flex items-center gap-2 shadow-lg shadow-orange-900/20">
+            <button onClick={openAddModal} className="btn-accent flex items-center gap-2 shadow-lg shadow-orange-900/20">
               <Plus className="w-4 h-4" /> Add New Listing
             </button>
           </div>
         </div>
       </div>
+
+      <AddEditListingModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSaved={() => refetchListings()}
+        listingId={editingListingId}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16">
         
@@ -107,7 +128,7 @@ export default function OwnerDashboard() {
                     <HomeIcon className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                     <h3 className="text-lg font-bold text-[#2c3e50]">No listings yet</h3>
                     <p className="text-gray-500 mb-4">You haven't added any properties to Bodima.</p>
-                    <button className="btn-primary">Create your first listing</button>
+                    <button onClick={openAddModal} className="btn-primary">Create your first listing</button>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -146,7 +167,7 @@ export default function OwnerDashboard() {
                             <td className="py-4 text-sm">{listing.rating} ({listing.review_count})</td>
                             <td className="py-4 text-right">
                               <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button className="p-1.5 text-gray-500 hover:text-[#1a3c5e] bg-gray-100 rounded"><Edit2 className="w-4 h-4"/></button>
+                                <button onClick={() => openEditModal(listing.id)} className="p-1.5 text-gray-500 hover:text-[#1a3c5e] bg-gray-100 rounded"><Edit2 className="w-4 h-4"/></button>
                                 <button onClick={() => handleDeleteListing(listing.id)} className="p-1.5 text-gray-500 hover:text-red-500 bg-gray-100 rounded"><Trash2 className="w-4 h-4"/></button>
                               </div>
                             </td>

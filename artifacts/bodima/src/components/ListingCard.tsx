@@ -1,6 +1,8 @@
 import { Link } from 'wouter';
+import { useState } from 'react';
 import { Heart, MapPin, Star } from 'lucide-react';
 import { Listing } from '@workspace/api-client-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface ListingCardProps {
   listing: Listing;
@@ -9,6 +11,22 @@ interface ListingCardProps {
 
 export default function ListingCard({ listing, layout = 'grid' }: ListingCardProps) {
   const isList = layout === 'list';
+  const { toast } = useToast();
+  const [isSaved, setIsSaved] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const saved: number[] = JSON.parse(localStorage.getItem('bodima_saved') || '[]');
+    return saved.includes(listing.id);
+  });
+
+  const handleToggleSave = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const saved: number[] = JSON.parse(localStorage.getItem('bodima_saved') || '[]');
+    const next = saved.includes(listing.id) ? saved.filter(id => id !== listing.id) : [...saved, listing.id];
+    localStorage.setItem('bodima_saved', JSON.stringify(next));
+    setIsSaved(next.includes(listing.id));
+    toast({ title: next.includes(listing.id) ? "Saved to favorites" : "Removed from favorites" });
+  };
   
   // Format price
   const formattedPrice = new Intl.NumberFormat('en-LK', {
@@ -44,8 +62,11 @@ export default function ListingCard({ listing, layout = 'grid' }: ListingCardPro
         </div>
 
         {/* Favorite Button */}
-        <button className="absolute top-3 right-3 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-500 hover:text-red-500 transition-colors">
-          <Heart className="w-4 h-4" />
+        <button
+          onClick={handleToggleSave}
+          className={`absolute top-3 right-3 w-8 h-8 bg-white/80 backdrop-blur-sm rounded-full flex items-center justify-center transition-colors ${isSaved ? 'text-red-500' : 'text-gray-500 hover:text-red-500'}`}
+        >
+          <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
         </button>
 
         {/* Gender Badge */}

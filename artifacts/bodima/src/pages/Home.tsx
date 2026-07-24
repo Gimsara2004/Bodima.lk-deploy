@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
+import { motion } from 'framer-motion';
 import { useGetFeaturedListings, useGetDashboardStats } from '@workspace/api-client-react';
 import ListingCard from '@/components/ListingCard';
-import { Search, MapPin, Home as HomeIcon, CheckCircle, ShieldCheck } from 'lucide-react';
+import { Search, MapPin, Home as HomeIcon, CheckCircle, ShieldCheck, ArrowRight } from 'lucide-react';
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0 },
+};
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -95,15 +101,23 @@ export default function Home() {
       {/* Featured Listings */}
       <section className="py-20 bg-[#f7f4ef]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-end mb-12">
+          <motion.div
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={fadeUp}
+            transition={{ duration: 0.6 }}
+            className="flex justify-between items-end mb-12"
+          >
             <div>
-              <h2 className="font-serif text-3xl md:text-4xl font-bold text-[#1a3c5e] mb-4">Top Rated Places</h2>
-              <p className="text-gray-600">Discover our most loved student accommodations</p>
+              <span className="inline-block text-xs font-bold tracking-wider uppercase text-[#e8a045] mb-2">Limited time</span>
+              <h2 className="font-serif text-3xl md:text-4xl font-bold text-[#1a3c5e] mb-4">Hot Deals</h2>
+              <p className="text-gray-600">A handful of our best-priced, highest-rated boardings right now</p>
             </div>
-            <button onClick={() => setLocation('/search')} className="hidden md:inline-flex items-center font-medium text-[#1a3c5e] hover:text-[#e8a045] transition-colors pb-1 border-b-2 border-transparent hover:border-[#e8a045]">
-              View All Places &rarr;
+            <button onClick={() => setLocation('/search')} className="hidden md:inline-flex items-center gap-1 font-medium text-[#1a3c5e] hover:text-[#e8a045] transition-colors pb-1 border-b-2 border-transparent hover:border-[#e8a045]">
+              Explore More <ArrowRight className="w-4 h-4" />
             </button>
-          </div>
+          </motion.div>
 
           {isLoadingFeatured ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -123,15 +137,24 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {featuredListings?.slice(0, 6).map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+              {featuredListings?.slice(0, 6).map((listing, idx) => (
+                <motion.div
+                  key={listing.id}
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, amount: 0.2 }}
+                  variants={fadeUp}
+                  transition={{ duration: 0.5, delay: idx * 0.08 }}
+                >
+                  <ListingCard listing={listing} />
+                </motion.div>
               ))}
             </div>
           )}
           
           <div className="mt-10 text-center md:hidden">
             <button onClick={() => setLocation('/search')} className="btn-primary w-full max-w-sm">
-              View All Places
+              Explore More
             </button>
           </div>
         </div>
